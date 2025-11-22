@@ -1,0 +1,100 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id])
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  role          Role      @default(STUDENT)
+  admissionNo   String?   @unique
+
+  accounts Account[]
+  sessions Session[]
+}
+
+model Student {
+  id          Int       @id @default(autoincrement())
+  admissionNo String    @unique
+  rollNo      String?
+  name        String
+  fatherName  String
+  motherName  String?
+  fatherPhone String    @unique
+  fatherEmail String?
+  classId     Int
+  sectionId   Int
+  section     Section   @relation(fields: [sectionId], references: [id])
+  dateOfBirth DateTime?
+  address     String?
+  photo       String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  class Class @relation(fields: [classId], references: [id])
+}
+
+model Class {
+  id       Int       @id @default(autoincrement())
+  name     String // "Class 10", "Class 1", etc.
+  sections Section[]
+  students Student[]
+}
+
+model Section {
+  id       Int       @id @default(autoincrement())
+  name     String // A, B, C
+  classId  Int
+  class    Class     @relation(fields: [classId], references: [id])
+  students Student[]
+
+  @@unique([classId, name])
+}
+
+model AdmissionCounter {
+  id    Int @id @default(1)
+  year  Int @unique
+  count Int @default(0)
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
